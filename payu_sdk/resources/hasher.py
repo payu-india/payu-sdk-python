@@ -25,8 +25,12 @@ class Hasher:
         udf3 = params.get("udf3", "")
         udf4 = params.get("udf4", "")
         udf5 = params.get("udf5", "")
-        if params.get("additional_charges") is True:
-            additional_charges = params.get("additional_charges")
+        # When the merchant passes additional charges (a convenience fee, say),
+        # PayU prepends the charge amount to the sequence and posts it back in
+        # the response: sha512(additionalCharges|key|txnid|...). The amount has
+        # to be the value the caller supplied, not a flag that the branch is on.
+        additional_charges = params.get("additional_charges")
+        if additional_charges:
             payment_hash_sequence = f"{additional_charges}|{key}|{txnid}|{amount}|{productinfo}|{firstname}|{email}|{udf1}|{udf2}|{udf3}|{udf4}|{udf5}||||||{salt}"
 
         else:
@@ -56,8 +60,9 @@ class Hasher:
         # matches the one PayU sends, so every response looks tampered with.
         status = params.get("status", "")
 
-        if params.get("additional_charges") is True:
-            additional_charges = params.get("additional_charges")
+        # Same on the way back: sha512(additionalCharges|SALT|status|...).
+        additional_charges = params.get("additional_charges")
+        if additional_charges:
             validate_hash_sequence = f"{additional_charges}|{salt}|{status}||||||{udf5}|{udf4}|{udf3}|{udf2}|{udf1}|{email}|{firstname}|{productinfo}|{amount}|{txnid}|{key}"
         else:
             validate_hash_sequence = f"{salt}|{status}||||||{udf5}|{udf4}|{udf3}|{udf2}|{udf1}|{email}|{firstname}|{productinfo}|{amount}|{txnid}|{key}"

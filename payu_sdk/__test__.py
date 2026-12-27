@@ -54,6 +54,32 @@ class TestPayUHashes(unittest.TestCase):
         ).hexdigest()
         self.assertEqual(payu_sdk.Hasher.validate_hash(params), expected)
 
+    def test_generate_hash_with_additional_charges(self):
+        """The charge amount leads the payment sequence, not a flag."""
+        import hashlib
+
+        params = dict(parameters, additional_charges="12.00")
+        expected = hashlib.sha512(
+            f"{params['additional_charges']}|{params['key']}|{params['txnid']}|"
+            f"{params['amount']}|{params['productinfo']}|{params['firstname']}|"
+            f"{params['email']}|{params['udf1']}|{params['udf2']}|{params['udf3']}|"
+            f"{params['udf4']}|{params['udf5']}||||||eCwWELxi".encode()
+        ).hexdigest()
+        self.assertEqual(payu_sdk.Hasher.generate_hash(params), expected)
+
+    def test_validate_hash_with_additional_charges(self):
+        """The reverse hash starts with the charge amount, then SALT, then status."""
+        import hashlib
+
+        params = dict(parameters, additional_charges="12.00", status="success")
+        expected = hashlib.sha512(
+            f"{params['additional_charges']}|eCwWELxi|success||||||{params['udf5']}|"
+            f"{params['udf4']}|{params['udf3']}|{params['udf2']}|{params['udf1']}|"
+            f"{params['email']}|{params['firstname']}|{params['productinfo']}|"
+            f"{params['amount']}|{params['txnid']}|{params['key']}".encode()
+        ).hexdigest()
+        self.assertEqual(payu_sdk.Hasher.validate_hash(params), expected)
+
     def test_validate_hash(self):
         result = payu_sdk.Hasher.validate_hash(parameters)
         self.assertEqual(result, reverse_hash)
