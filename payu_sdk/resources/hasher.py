@@ -50,12 +50,17 @@ class Hasher:
         udf3 = params.get("udf3", "")
         udf4 = params.get("udf4", "")
         udf5 = params.get("udf5", "")
+        # PayU posts the transaction status back and includes it in the reverse
+        # hash: sha512(SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|
+        # productinfo|amount|txnid|key). Without it the computed hash never
+        # matches the one PayU sends, so every response looks tampered with.
+        status = params.get("status", "")
 
         if params.get("additional_charges") is True:
             additional_charges = params.get("additional_charges")
-            validate_hash_sequence = f"{additional_charges}|{salt}||||||{udf5}|{udf4}|{udf3}|{udf2}|{udf1}|{email}|{firstname}|{productinfo}|{amount}|{txnid}|{key}"
+            validate_hash_sequence = f"{additional_charges}|{salt}|{status}||||||{udf5}|{udf4}|{udf3}|{udf2}|{udf1}|{email}|{firstname}|{productinfo}|{amount}|{txnid}|{key}"
         else:
-            validate_hash_sequence = f"{salt}||||||{udf5}|{udf4}|{udf3}|{udf2}|{udf1}|{email}|{firstname}|{productinfo}|{amount}|{txnid}|{key}"
+            validate_hash_sequence = f"{salt}|{status}||||||{udf5}|{udf4}|{udf3}|{udf2}|{udf1}|{email}|{firstname}|{productinfo}|{amount}|{txnid}|{key}"
 
         validate_hash = hashlib.sha512((validate_hash_sequence).encode('utf-8')).hexdigest().lower()
         return validate_hash

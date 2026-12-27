@@ -12,7 +12,9 @@ import payu_sdk
 parameters = {"key": "gtKFFx", "txnid": "20200429103010", "productinfo": "iPhone", "firstname": "Ashish",
                       "email": "test@gmail.com", "amount": "10","udf1":"","udf2":"","udf3":"","udf4":"","udf5":""}
 payment_hash = "672de0802e96766044e473db706bdb1f14dea0ad3b3a69fed02377233a8bb73c646a43520bf0d7217647945ac0f0602c49e3b4109c379df75d8dbb1d4702ae6b"
-reverse_hash = "57230620dcf90ed58c96b57c508d89431788cc7ab6b7d472aeb1e014ea7fa712cdc00f986bf3e6df8f5c6ebce70340286d57623590a3c8e4ced3b551e792b3d3"
+# sha512(SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key)
+# as documented in PayU's server-side integration guide, with an empty status.
+reverse_hash = "9bce08b9fece0787d4ba4f892b52bec1b83018f716b960a0f71b5d7e1ee55676a4ed9c4c62038c1f44a495dcda24951752dea5b1e548ee353f9b11f80761583d"
 class TestPayUHashes(unittest.TestCase):
 
     def setUp(self):
@@ -39,6 +41,18 @@ class TestPayUHashes(unittest.TestCase):
 
 
 
+
+    def test_validate_hash_includes_status(self):
+        """The reverse hash sequence starts with the transaction status."""
+        import hashlib
+
+        params = dict(parameters, status="success")
+        expected = hashlib.sha512(
+            f"eCwWELxi|success||||||{params['udf5']}|{params['udf4']}|{params['udf3']}|"
+            f"{params['udf2']}|{params['udf1']}|{params['email']}|{params['firstname']}|"
+            f"{params['productinfo']}|{params['amount']}|{params['txnid']}|{params['key']}".encode()
+        ).hexdigest()
+        self.assertEqual(payu_sdk.Hasher.validate_hash(params), expected)
 
     def test_validate_hash(self):
         result = payu_sdk.Hasher.validate_hash(parameters)
