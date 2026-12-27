@@ -15,6 +15,11 @@ payment_hash = "672de0802e96766044e473db706bdb1f14dea0ad3b3a69fed02377233a8bb73c
 reverse_hash = "57230620dcf90ed58c96b57c508d89431788cc7ab6b7d472aeb1e014ea7fa712cdc00f986bf3e6df8f5c6ebce70340286d57623590a3c8e4ced3b551e792b3d3"
 class TestPayUHashes(unittest.TestCase):
 
+    def setUp(self):
+        # The hashes below are the ones PayU's published test key/salt produce.
+        # Hasher reads the credentials from the shared Base instance, so they
+        # have to be set before a hash is generated.
+        payu_sdk.payUClient("gtKFFx", "eCwWELxi")
 
     def test_generate_hash(self):
 
@@ -49,3 +54,16 @@ class TestPayUHashes(unittest.TestCase):
         self.assertLess(len(parameters['udf3']), 65, "Length of udf3 is allowed to 65")
         self.assertLess(len(parameters['udf4']), 65, "Length of udf4 is allowed to 65")
         self.assertLess(len(parameters['udf5']), 65, "Length of udf5 is allowed to 65")
+
+
+class TestPayUClient(unittest.TestCase):
+
+    def test_accepts_key_and_salt(self):
+        """The documented payUClient("<key>", "<salt>") call reaches Hasher."""
+        payu_sdk.payUClient("gtKFFx", "eCwWELxi")
+        self.assertEqual(payu_sdk.base.Base().get_params(), ("gtKFFx", "eCwWELxi"))
+
+    def test_accepts_credentials_dict(self):
+        """The older dict form keeps working."""
+        payu_sdk.payUClient({"key": "anotherKey", "salt": "anotherSalt"})
+        self.assertEqual(payu_sdk.base.Base().get_params(), ("anotherKey", "anotherSalt"))
